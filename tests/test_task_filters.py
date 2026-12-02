@@ -53,6 +53,13 @@ def test_ordering_by_title(client_for, author, tasks):
     assert ids == [tasks["open"].pk, tasks["incoming"].pk, tasks["done"].pk]
 
 
+def test_equal_sort_keys_fall_back_to_newest_id(client_for, author):
+    first = Task.objects.create(title="Same", author=author)
+    second = Task.objects.create(title="Same", author=author)
+
+    assert list_ids(client_for(author), ordering="title") == [second.pk, first.pk]
+
+
 def test_default_ordering_is_newest_first(client_for, author, tasks):
     ids = list_ids(client_for(author))
 

@@ -56,16 +56,29 @@ def test_stranger_cannot_complete_task(client_for, task, stranger):
     assert not task.is_completed
 
 
-@pytest.mark.parametrize("field, value", [("is_completed", True), ("completed_at", None)])
-def test_update_rejects_completion_fields(client_for, task, author, field, value):
+def test_update_rejects_change_of_completion_state(client_for, task, author):
     response = client_for(author).patch(
-        reverse("task-detail", args=[task.pk]), {field: value}, format="json"
+        reverse("task-detail", args=[task.pk]), {"is_completed": True}, format="json"
     )
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
-    assert field in response.data
+    assert "is_completed" in response.data
     task.refresh_from_db()
     assert not task.is_completed
+
+
+def test_put_accepts_representation_from_get(client_for, task, author):
+    task.mark_completed()
+    client = client_for(author)
+    url = reverse("task-detail", args=[task.pk])
+    representation = client.get(url).data | {"title": "Renamed"}
+
+    response = client.put(url, representation, format="json")
+
+    assert response.status_code == status.HTTP_200_OK
+    task.refresh_from_db()
+    assert task.title == "Renamed"
+    assert task.is_completed
 
 
 def test_new_task_is_open_in_response(client_for, author):

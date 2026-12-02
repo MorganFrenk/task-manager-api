@@ -1,3 +1,6 @@
+import pytest
+from django.db.models import ProtectedError
+
 from tasks.models import Task
 
 
@@ -24,6 +27,15 @@ def test_mark_completed_twice_keeps_first_timestamp(task):
     assert task.completed_at == first_completed_at
 
 
+def test_stale_instance_cannot_overwrite_completion_time(task):
+    stale_copy = Task.objects.get(pk=task.pk)
+    task.mark_completed()
+
+    stale_copy.mark_completed()
+
+    assert stale_copy.completed_at == task.completed_at
+
+
 def test_reopen_clears_timestamp(task):
     task.mark_completed()
 
@@ -41,6 +53,11 @@ def test_visible_to_returns_authored_and_assigned_tasks(author, assignee, strang
     visible = set(Task.objects.visible_to(author))
 
     assert visible == {authored, assigned}
+
+
+def test_author_with_tasks_cannot_be_deleted(task, author):
+    with pytest.raises(ProtectedError):
+        author.delete()
 
 
 def test_deleting_assignee_keeps_task_unassigned(task, assignee):

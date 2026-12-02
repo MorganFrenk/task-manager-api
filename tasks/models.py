@@ -21,7 +21,9 @@ class Task(models.Model):
     description = models.TextField(blank=True)
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        # Deleting an author must not silently remove tasks assigned to
+        # others; users are deactivated instead.
+        on_delete=models.PROTECT,
         related_name="authored_tasks",
     )
     assignee = models.ForeignKey(
@@ -48,16 +50,23 @@ class Task(models.Model):
         return self.completed_at is not None
 
     def mark_completed(self) -> None:
-        """Mark the task as done; repeated calls keep the original timestamp."""
-        if self.completed_at is None:
-            self.completed_at = timezone.now()
-            self.save(update_fields=["completed_at", "updated_at"])
+        """Mark the task as done; repeated calls keep the original timestamp.
+
+        A single conditional UPDATE, so concurrent requests cannot overwrite
+        each other: the first completion timestamp wins.
+        """
+        now = timezone.now()
+        Task.objects.filter(pk=self.pk, completed_at__isnull=True).update(
+            completed_at=now, updated_at=now
+        )
+        self.refresh_from_db(fields=["completed_at", "updated_at"])
 
     def reopen(self) -> None:
-        """Return a completed task to the open state."""
-        if self.completed_at is not None:
-            self.completed_at = None
-            self.save(update_fields=["completed_at", "updated_at"])
+        """Return a completed task to the open state (a single conditional UPDATE)."""
+        Task.objects.filter(pk=self.pk, completed_at__isnull=False).update(
+            completed_at=None, updated_at=timezone.now()
+        )
+        self.refresh_from_db(fields=["completed_at", "updated_at"])
 
 
 class Comment(models.Model):
