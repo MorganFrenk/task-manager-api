@@ -31,7 +31,7 @@ def test_register_rejects_weak_password(api_client):
     )
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
-    assert "non_field_errors" in response.data or "password" in response.data
+    assert "password" in response.data
     assert not User.objects.filter(username="alice").exists()
 
 
@@ -43,6 +43,65 @@ def test_register_rejects_duplicate_email(api_client, author):
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert "email" in response.data
+
+
+def test_register_rejects_email_differing_only_in_case(api_client, author):
+    response = api_client.post(
+        reverse("register"),
+        {"username": "other", "email": author.email.upper(), "password": DEFAULT_PASSWORD},
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "email" in response.data
+
+
+@pytest.mark.django_db
+def test_register_stores_email_in_lower_case(api_client):
+    api_client.post(
+        reverse("register"),
+        {"username": "alice", "email": "Alice@Example.com", "password": DEFAULT_PASSWORD},
+    )
+
+    assert User.objects.get(username="alice").email == "alice@example.com"
+
+
+def test_admin_creates_users_with_distinct_emails(client, make_user):
+    admin_user = make_user(is_staff=True, is_superuser=True)
+    client.force_login(admin_user)
+    url = reverse("admin:accounts_user_add")
+
+    for number in (1, 2):
+        client.post(
+            url,
+            {
+                "username": f"staff{number}",
+                "email": f"staff{number}@example.com",
+                "usable_password": "true",
+                "password1": DEFAULT_PASSWORD,
+                "password2": DEFAULT_PASSWORD,
+            },
+        )
+
+    assert User.objects.filter(username__in=["staff1", "staff2"]).count() == 2
+
+
+def test_admin_rejects_duplicate_email_without_server_error(client, make_user, author):
+    admin_user = make_user(is_staff=True, is_superuser=True)
+    client.force_login(admin_user)
+
+    response = client.post(
+        reverse("admin:accounts_user_add"),
+        {
+            "username": "copycat",
+            "email": author.email.upper(),
+            "usable_password": "true",
+            "password1": DEFAULT_PASSWORD,
+            "password2": DEFAULT_PASSWORD,
+        },
+    )
+
+    assert response.status_code == 200  # form re-rendered with an error
+    assert not User.objects.filter(username="copycat").exists()
 
 
 def test_token_obtain_and_refresh(api_client, author):
