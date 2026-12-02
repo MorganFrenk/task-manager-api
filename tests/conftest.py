@@ -3,6 +3,7 @@
 import itertools
 
 import pytest
+from rest_framework.test import APIClient
 
 from accounts.models import User
 from tasks.models import Comment, Task
@@ -10,6 +11,23 @@ from tasks.models import Comment, Task
 DEFAULT_PASSWORD = "Str0ng-pass-phrase"
 
 _user_numbers = itertools.count(1)
+
+
+@pytest.fixture
+def api_client() -> APIClient:
+    return APIClient()
+
+
+@pytest.fixture
+def client_for():
+    """Build an API client authenticated as the given user."""
+
+    def factory(user: User) -> APIClient:
+        client = APIClient()
+        client.force_authenticate(user)
+        return client
+
+    return factory
 
 
 @pytest.fixture

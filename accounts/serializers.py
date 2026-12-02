@@ -1,0 +1,38 @@
+from django.contrib.auth.password_validation import validate_password
+from rest_framework import serializers
+
+from accounts.models import User
+
+
+class UserSerializer(serializers.ModelSerializer):
+    """Public view of a user: enough to pick an assignee, no personal data."""
+
+    class Meta:
+        model = User
+        fields = ["id", "username"]
+
+
+class CurrentUserSerializer(serializers.ModelSerializer):
+    """The authenticated user's own profile."""
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "email", "first_name", "last_name"]
+
+
+class RegistrationSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, style={"input_type": "password"})
+
+    class Meta:
+        model = User
+        fields = ["id", "username", "email", "password"]
+
+    def validate(self, attrs: dict) -> dict:
+        # Run Django's password validators against an unsaved user, so the
+        # similarity check can compare the password with username and email.
+        candidate = User(username=attrs["username"], email=attrs["email"])
+        validate_password(attrs["password"], user=candidate)
+        return attrs
+
+    def create(self, validated_data: dict) -> User:
+        return User.objects.create_user(**validated_data)
