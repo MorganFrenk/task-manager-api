@@ -15,3 +15,11 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+
+# Django
+db.sqlite3
+staticfiles/
+
+# Tests
+.coverage
+htmlcov/
