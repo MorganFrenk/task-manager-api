@@ -26,3 +26,34 @@ def test_schema_documents_every_endpoint(api_client):
         "/api/tasks/{task_pk}/comments/",
         "/api/tasks/{task_pk}/comments/{id}/",
     } <= paths.keys()
+
+
+@pytest.fixture
+def schema(api_client) -> dict:
+    return api_client.get(reverse("schema"), {"format": "json"}).json()
+
+
+def operations(schema: dict):
+    for path, methods in schema["paths"].items():
+        for method, operation in methods.items():
+            yield path, method, operation
+
+
+@pytest.mark.django_db
+def test_every_operation_has_a_summary(schema):
+    missing = [
+        f"{method} {path}" for path, method, op in operations(schema) if not op.get("summary")
+    ]
+
+    assert missing == []
+
+
+@pytest.mark.django_db
+def test_error_responses_follow_access_rules(schema):
+    task_update = schema["paths"]["/api/tasks/{id}/"]["patch"]["responses"]
+    task_list = schema["paths"]["/api/tasks/"]["get"]["responses"]
+    register = schema["paths"]["/api/auth/register/"]["post"]["responses"]
+
+    assert {"200", "400", "401", "403", "404"} <= task_update.keys()
+    assert "404" not in task_list
+    assert "401" not in register

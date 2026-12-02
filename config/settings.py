@@ -143,6 +143,10 @@ SPECTACULAR_SETTINGS = {
     # Separate request and response components, so write-only fields
     # (assignee_id) and read-only fields (assignee) render correctly.
     "COMPONENT_SPLIT_REQUEST": True,
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "config.openapi.add_error_responses",
+    ],
 }
 
 SIMPLE_JWT = {
