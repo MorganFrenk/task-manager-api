@@ -45,6 +45,9 @@ select = [
     "SIM",  # flake8-simplify
     "RUF",  # ruff-specific rules
 ]
+# Django declares configuration through mutable class attributes
+# (Meta.ordering, ModelAdmin.list_display, serializer Meta.fields).
+ignore = ["RUF012"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"
