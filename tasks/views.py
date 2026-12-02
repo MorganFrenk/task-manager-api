@@ -1,6 +1,7 @@
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
+from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.filters import OrderingFilter, SearchFilter
@@ -9,7 +10,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from tasks.filters import TaskFilter
-from tasks.models import Task
+from tasks.models import Comment, Task
 from tasks.permissions import IsAuthor
 from tasks.serializers import CommentSerializer, TaskSerializer
 
@@ -31,6 +32,8 @@ class TaskViewSet(viewsets.ModelViewSet):
     ordering_fields = ["created_at", "updated_at", "completed_at", "title"]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # schema generation, no real user
+            return Task.objects.none()
         return (
             Task.objects.visible_to(self.request.user)
             .select_related("author", "assignee")
@@ -50,6 +53,7 @@ class TaskViewSet(viewsets.ModelViewSet):
         # same shape as list and detail responses (including comments_count).
         serializer.instance = self.get_queryset().get(pk=task.pk)
 
+    @extend_schema(request=None, responses=TaskSerializer)
     @action(detail=True, methods=["post"])
     def complete(self, request: Request, pk: str | None = None) -> Response:
         """Mark the task as completed. Repeated calls keep the first completion time."""
@@ -57,6 +61,7 @@ class TaskViewSet(viewsets.ModelViewSet):
         task.mark_completed()
         return Response(self.get_serializer(task).data)
 
+    @extend_schema(request=None, responses=TaskSerializer)
     @action(detail=True, methods=["post"])
     def reopen(self, request: Request, pk: str | None = None) -> Response:
         """Return a completed task to the open state."""
@@ -82,6 +87,8 @@ class CommentViewSet(viewsets.ModelViewSet):
         )
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # schema generation, no parent task
+            return Comment.objects.none()
         return self.task.comments.select_related("author")
 
     def get_permissions(self):
