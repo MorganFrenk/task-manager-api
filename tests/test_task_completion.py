@@ -67,6 +67,15 @@ def test_update_rejects_change_of_completion_state(client_for, task, author):
     assert not task.is_completed
 
 
+def test_invalid_completion_value_is_reported_under_its_field(client_for, task, author):
+    response = client_for(author).patch(
+        reverse("task-detail", args=[task.pk]), {"is_completed": "maybe"}, format="json"
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert "is_completed" in response.data
+
+
 def test_put_accepts_representation_from_get(client_for, task, author):
     task.mark_completed()
     client = client_for(author)

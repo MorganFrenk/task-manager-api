@@ -41,9 +41,12 @@ class TaskSerializer(serializers.ModelSerializer):
         # completion state here is a likely client mistake, so it is rejected
         # explicitly; echoing the current state back (GET, then PUT) is fine.
         if "is_completed" in self.initial_data:
-            requested = serializers.BooleanField().to_internal_value(
-                self.initial_data["is_completed"]
-            )
+            try:
+                requested = serializers.BooleanField().to_internal_value(
+                    self.initial_data["is_completed"]
+                )
+            except serializers.ValidationError as exc:
+                raise serializers.ValidationError({"is_completed": exc.detail}) from exc
             current = self.instance is not None and self.instance.is_completed
             if requested != current:
                 raise serializers.ValidationError(
