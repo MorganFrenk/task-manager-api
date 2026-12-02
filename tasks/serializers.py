@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from accounts.models import User
 from accounts.serializers import UserSerializer
-from tasks.models import Task
+from tasks.models import Comment, Task
 
 COMPLETION_FIELDS = ("is_completed", "completed_at")
 
@@ -19,6 +19,7 @@ class TaskSerializer(serializers.ModelSerializer):
         help_text="ID of the user to assign the task to; null unassigns it.",
     )
     is_completed = serializers.BooleanField(read_only=True)
+    comments_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Task
@@ -31,6 +32,7 @@ class TaskSerializer(serializers.ModelSerializer):
             "assignee_id",
             "is_completed",
             "completed_at",
+            "comments_count",
             "created_at",
             "updated_at",
         ]
@@ -45,3 +47,12 @@ class TaskSerializer(serializers.ModelSerializer):
                 dict.fromkeys(sent, "Use the complete/reopen actions to change completion state.")
             )
         return attrs
+
+
+class CommentSerializer(serializers.ModelSerializer):
+    author = UserSerializer(read_only=True)
+
+    class Meta:
+        model = Comment
+        fields = ["id", "task", "author", "text", "created_at", "updated_at"]
+        read_only_fields = ["task", "created_at", "updated_at"]
