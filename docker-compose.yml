@@ -20,6 +20,8 @@ services:
         required: false
     environment:
       DATABASE_URL: postgres://tasks:tasks@db:5432/tasks
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?copy .env.example to .env and set DJANGO_SECRET_KEY}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
     ports:
       - "8000:8000"

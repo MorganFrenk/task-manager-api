@@ -1,9 +1,9 @@
 from django.urls import path
-from rest_framework.routers import DefaultRouter
+from rest_framework.routers import SimpleRouter
 
 from tasks.views import CommentViewSet, TaskViewSet
 
-router = DefaultRouter()
+router = SimpleRouter()
 router.register("tasks", TaskViewSet, basename="task")
 
 # Comments are nested under their task; DRF routers do not nest, so the two

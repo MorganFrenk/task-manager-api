@@ -1,10 +1,10 @@
 from django.urls import path
-from rest_framework.routers import DefaultRouter
+from rest_framework.routers import SimpleRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from accounts.views import RegistrationView, UserViewSet
 
-router = DefaultRouter()
+router = SimpleRouter()
 router.register("users", UserViewSet, basename="user")
 
 urlpatterns = [
