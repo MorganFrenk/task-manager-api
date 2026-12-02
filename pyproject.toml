@@ -53,3 +53,7 @@ ignore = ["RUF012"]
 DJANGO_SETTINGS_MODULE = "config.settings"
 testpaths = ["tests"]
 addopts = "--strict-markers"
+
+[tool.coverage.run]
+source = ["accounts", "config", "tasks"]
+omit = ["*/migrations/*", "config/asgi.py", "config/wsgi.py"]
