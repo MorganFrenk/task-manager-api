@@ -1,43 +1,46 @@
 # task-manager-api — AGENTS.md
 
-<!-- Общее для любого агента и человека. Заполняется руками; не вставлять
-сгенерированный обзор кода - он протухает. Что нужно только Claude Code
-(дока-протокол, журнал, хуки) - в CLAUDE.md. -->
-
 ## Что это
-<одно-два предложения: что делает система и для кого>
+REST API управления задачами на Django + DRF: задачи, исполнители, отметка выполнения, комментарии, JWT, Swagger/Redoc. Подробности для людей - `README.md`.
 
 ## Стек
-- Язык/рантайм: <Python 3.12>
-- Ключевые библиотеки: <…>
-- Хранилища и внешние сервисы: <…>
+- Язык/рантайм: Python 3.12, зависимости через uv (`pyproject.toml`, `uv.lock`)
+- Ключевые библиотеки: Django 6.1, djangorestframework, djangorestframework-simplejwt, drf-spectacular, django-filter, whitenoise, gunicorn
+- Хранилища: PostgreSQL 16 в docker-compose и CI, SQLite локально без `DATABASE_URL`
 
 ## Как поднять
 ```bash
-<команды создания окружения и установки зависимостей>
+uv sync
+uv run python manage.py migrate
 ```
 
 ## Как запустить
 ```bash
-<команда запуска; переменные окружения, если нужны>
+uv run python manage.py runserver      # локально, SQLite
+docker compose up --build              # web + PostgreSQL, http://localhost:8000/api/docs/
 ```
 
 ## Как тестировать
 ```bash
-<команда тестов>          # весь сьют
-<команда одного файла>    # точечно
+uv run pytest                          # весь сьют
+uv run pytest tests/test_comments.py   # точечно
+uv run pytest --cov                    # с покрытием
 ```
 
-## Линт и типы
+## Линт и проверки
 ```bash
-<ruff check .> ; <mypy .>
+uv run ruff check . && uv run ruff format --check .
+uv run python manage.py makemigrations --check --dry-run
+uv run python manage.py spectacular --validate --fail-on-warn --file /dev/null
 ```
 
 ## Конвенции
-- <язык кода/комментариев, стиль коммитов, ветки>
+- Код, комментарии, сообщения коммитов - на английском; README - на русском.
+- Коммиты атомарные, в повелительном наклонении («Add …», «Fix …»).
+- Видимость задач определяется только `TaskQuerySet.visible_to()`; новые эндпоинты над задачами и их дочерними объектами проходят через него.
+- Статус выполнения меняется только через `Task.mark_completed()` / `Task.reopen()`.
+- Новая настройка - из переменной окружения с безопасным значением по умолчанию и строкой в `.env.example`.
 
 ## Что нельзя
-- <удалять/пересоздавать живую БД, коммитить секреты, …>
-
-## Документация
-Что это и как устроено, спеки и решения - база знаний личных проектов в волте: `~/Documents/citadel/02 Areas/projects/kb/docs/task-manager-api/` (`_overview.md`, дальше по канону `03 Resources/docs-canon/`); решения - `~/Documents/citadel/02 Areas/projects/kb/docs/decision_log.md`.
+- Коммитить `.env` и секреты (pre-commit хук gitleaks: `pre-commit install`).
+- Править применённые миграции - только новые.
